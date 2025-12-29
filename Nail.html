@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>美甲計價系統 V10</title>
+    <style>
+        :root { --p: #db2777; --bg: #fdf2f8; --card: #ffffff; }
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; 
+            touch-action: manipulation; /* 優化移動端點擊 */
+        }
+        body { 
+            background: var(--bg); margin: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            color: #374151; padding-bottom: 240px;
+            overflow-x: hidden;
+        }
+
+        /* 標題欄 */
+        .header {
+            background: #fff; padding: 20px; display: flex; 
+            justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            padding-top: calc(env(safe-area-inset-top) + 15px);
+        }
+        .header h1 { color: var(--p); margin: 0; font-size: 20px; font-weight: 900; }
+
+        /* 通用按鈕 */
+        button, .clickable { cursor: pointer; border: none; outline: none; }
+
+        .btn-icon {
+            width: 44px; height: 44px; border-radius: 14px;
+            background: #fdf2f8; color: var(--p);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-icon.active { background: #374151; color: #fff; }
+
+        /* 卡片 */
+        .card {
+            background: var(--card); margin: 12px; border-radius: 24px;
+            padding: 20px; box-shadow: 0 4px 15px rgba(219, 39, 119, 0.05);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        .card-title {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 18px; font-weight: 800; margin-bottom: 15px;
+            color: #1f2937;
+        }
+        .card-title::before {
+            content: ""; width: 5px; height: 18px; 
+            background: var(--p); border-radius: 4px;
+        }
+
+        /* 項目行 */
+        .item-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 0; border-bottom: 1px solid #f9fafb;
+        }
+        .item-info { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; }
+        .check-box {
+            width: 24px; height: 24px; border: 2.5px solid #e5e7eb;
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .check-box.active { background: var(--p); border-color: var(--p); }
+        .check-box svg { width: 14px; height: 14px; stroke: white; stroke-width: 4px; fill: none; }
+
+        /* 數量控制器 */
+        .qty-box {
+            display: flex; align-items: center; background: #f3f4f6;
+            padding: 3px; border-radius: 12px; gap: 5px; margin-left: 10px;
+        }
+        .qty-btn {
+            width: 32px; height: 32px; background: #fff; border: none;
+            border-radius: 10px; font-weight: bold; font-size: 18px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.08);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* 底部欄 */
+        .footer {
+            position: fixed; bottom: 20px; left: 12px; right: 12px;
+            background: rgba(255,255,255,0.98); backdrop-filter: blur(15px);
+            padding: 20px; border-radius: 32px; z-index: 200;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .total-price { font-size: 34px; font-weight: 900; color: var(--p); letter-spacing: -1px; }
+        .tier-tag { 
+            font-size: 12px; color: #ef4444; background: #fee2e2;
+            padding: 3px 12px; border-radius: 20px; font-weight: 800;
+        }
+
+        /* 編輯欄位 */
+        .edit-input { 
+            width: 100%; border: none; border-bottom: 2px solid #f3f4f6;
+            padding: 10px 0; outline: none; font-size: 16px; background: transparent;
+        }
+        .edit-input:focus { border-bottom-color: var(--p); }
+
+        .btn-main {
+            width: calc(100% - 24px); margin: 0 12px 12px 12px; padding: 16px;
+            background: var(--p); color: #fff; border-radius: 18px;
+            font-weight: 800; font-size: 16px;
+        }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div id="ui-view-title">
+            <h1 id="display-store-name">載入中...</h1>
+            <p style="margin:0; font-size:10px; color:#9ca3af; font-weight:bold;">IOS STABLE SYSTEM V10</p>
+        </div>
+        <div id="ui-edit-title" class="hidden" style="flex:1; margin-right:15px;">
+            <input type="text" id="input-store-name" class="edit-input" placeholder="輸入店名">
+        </div>
+        <button class="btn-icon" id="btn-mode-toggle">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+    </header>
+
+    <div id="ui-tier-editor" class="card hidden" style="background: #fffafa; border: 2px dashed var(--p);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+            <b style="color:var(--p)">價位門檻設定</b>
+            <button id="btn-add-tier" style="background:var(--p); color:#fff; padding:6px 12px; border-radius:10px; font-weight:bold;">+ 新增</button>
+        </div>
+        <div id="tier-list-container"></div>
+    </div>
+
+    <div id="app-main"></div>
+
+    <div id="ui-edit-controls" class="hidden" style="margin-top: 20px;">
+        <button class="btn-main" id="btn-add-cat-list">+ 新增服務項目類別</button>
+        <button class="btn-main" id="btn-add-cat-input" style="background:#3b82f6;">+ 新增手填金額類別</button>
+    </div>
+
+    <div class="footer">
+        <div>
+            <span class="total-price" id="ui-total-val">$ 0</span>
+            <span class="tier-tag" id="ui-tier-tag">基本價</span>
+        </div>
+        <div style="display:flex; gap:12px;">
+            <button id="btn-reset" style="width:50px; height:50px; border-radius:50%; background:#f3f4f6; color:#9ca3af; font-size:24px; display:flex; align-items:center; justify-content:center;">↺</button>
+            <button id="btn-confirm" style="background:var(--p); color:#fff; padding:0 30px; border-radius:20px; font-weight:bold; font-size:18px;">確認</button>
+        </div>
+    </div>
+
+    <script>
+        // 資料鍵名
+        const STORAGE_KEY = 'NAIL_DATA_V10_STABLE';
+        let isEditMode = false;
+
+        // 初始化資料
+        let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+            title: "我的美甲沙龍",
+            tiers: [{min:0, name:"基本價"}, {min:1200, name:"特惠價"}],
+            cats: [
+                { id: 1, title: "手部保養", type: "list", items: [{id:1, name:"單色光療", price:1000, sel:false, qty:1}], dis:0 },
+                { id: 2, title: "特殊加價", type: "input", customPrice:0, sel:false, dis:0 }
+            ]
+        };
+
+        const saveToLocal = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+
+        // 重新渲染畫面
+        const renderApp = () => {
+            document.getElementById('display-store-name').innerText = appData.title;
+            const container = document.getElementById('app-main');
+            container.innerHTML = '';
+
+            appData.cats.forEach((cat, cIdx) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                if (isEditMode) {
+                    // --- 編輯模式內容 ---
+                    let html = `
+                        <input class="edit-input js-edit-cat-title" style="font-weight:bold; font-size:18px; margin-bottom:15px;" value="${cat.title}" data-cidx="${cIdx}">
+                        <div style="margin-bottom:15px; display:flex; gap:15px;">
+                            <button class="js-move-cat" data-cidx="${cIdx}" data-dir="-1">⬆️ 移上</button>
+                            <button class="js-move-cat" data-cidx="${cIdx}" data-dir="1">⬇️ 移下</button>
+                        </div>
+                    `;
+                    if (cat.type === 'list') {
+                        cat.items.forEach((it, iIdx) => {
+                            html += `
+                                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                                    <input class="edit-input js-edit-item-name" style="flex:2; font-size:14px;" value="${it.name}" data-cidx="${cIdx}" data-iidx="${iIdx}">
+                                    <input type="number" class="edit-input js-edit-item-price" style="flex:1; text-align:right;" value="${it.price}" data-cidx="${cIdx}" data-iidx="${iIdx}">
+                                    <button class="js-del-item" data-cidx="${cIdx}" data-iidx="${iIdx}" style="color:red; background:none; font-size:18px;">✕</button>
+                                </div>
+                            `;
+                        });
+                        html += `<button class="js-add-item" data-cidx="${cIdx}" style="width:100%; padding:10px; border:1px dashed #ccc; border-radius:12px; margin-top:5px; background:white;">+ 新增細項</button>`;
+                    }
+                    html += `<button class="js-del-cat" data-cidx="${cIdx}" style="width:100%; padding:12px; background:#fee2e2; color:#ef4444; border-radius:12px; margin-top:20px; font-weight:bold;">刪除整個「${cat.title}」</button>`;
+                    card.innerHTML = html;
+                } else {
+                    // --- 計算模式內容 ---
+                    let html = `<div class="card-title">${cat.title}</div>`;
+                    if (cat.type === 'input') {
+                        html += `
+                            <div class="item-row">
+                                <div class="item-info js-toggle-cat" data-cidx="${cIdx}">
+                                    <div class="check-box ${cat.sel?'active':''}">
+                                        ${cat.sel ? '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>' : ''}
+                                    </div>
+                                    <b style="font-size:16px;">啟用手填金額</b>
+                                </div>
+                                <div style="background:#fdf2f8; padding:8px 15px; border-radius:12px; display:flex; align-items:center;">
+                                    <span style="color:var(--p); font-weight:bold; margin-right:5px;">$</span>
+                                    <input type="number" class="js-input-custom-price" style="width:80px; border:none; background:none; font-weight:900; text-align:right; color:var(--p); font-size:20px;" 
+                                        value="${cat.customPrice}" data-cidx="${cIdx}">
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        cat.items.forEach((it, iIdx) => {
+                            html += `
+                                <div class="item-row">
+                                    <div class="item-info js-toggle-item" data-cidx="${cIdx}" data-iidx="${iIdx}">
+                                        <div class="check-box ${it.sel?'active':''}">
+                                            ${it.sel ? '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>' : ''}
+                                        </div>
+                                        <div>
+                                            <div style="font-size:16px; font-weight:bold; color:${it.sel?'#1f2937':'#9ca3af'}">${it.name}</div>
+                                            <div style="font-size:13px; color:var(--p); font-weight:bold;">$${it.price}</div>
+                                        </div>
+                                    </div>
+                                    ${it.sel ? `
+                                        <div class="qty-box">
+                                            <button class="qty-btn js-qty-change" data-cidx="${cIdx}" data-iidx="${iIdx}" data-delta="-1">-</button>
+                                            <b style="width:20px; text-align:center; font-size:16px;">${it.qty||1}</b>
+                                            <button class="qty-btn js-qty-change" data-cidx="${cIdx}" data-iidx="${iIdx}" data-delta="1">+</button>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `;
+                        });
+                    }
+                    // 折扣鈕
+                    html += `<div style="display:flex; gap:10px; margin-top:20px; padding-top:15px; border-top:1px solid #f9fafb;">`;
+                    [95, 90, 85].forEach(v => {
+                        const active = cat.dis === v;
+                        html += `<button class="js-set-dis" data-cidx="${cIdx}" data-val="${v}" style="flex:1; padding:10px; border-radius:12px; border:2px solid ${active? 'var(--p)':'#f3f4f6'}; background:${active?'var(--p)':'#fff'}; color:${active?'#fff':'#9ca3af'}; font-weight:bold;">${v/10}折</button>`;
+                    });
+                    html += `</div>`;
+                    card.innerHTML = html;
+                }
+                container.appendChild(card);
+            });
+            
+            if(isEditMode) renderTierEditor();
+            calculateTotal();
+            attachEventListeners();
+        };
+
+        const renderTierEditor = () => {
+            const list = document.getElementById('tier-list-container');
+            list.innerHTML = '';
+            appData.tiers.sort((a,b)=>a.min-b.min).forEach((t, i) => {
+                const div = document.createElement('div');
+                div.style.cssText = "display:flex; gap:8px; margin-bottom:10px;";
+                div.innerHTML = `
+                    <input type="number" class="edit-input js-edit-tier-min" style="flex:1" value="${t.min}" data-tidx="${i}">
+                    <input type="text" class="edit-input js-edit-tier-name" style="flex:2" value="${t.name}" data-tidx="${i}">
+                    <button class="js-del-tier" data-tidx="${i}" style="color:red; font-weight:bold; padding:0 10px;">✕</button>
+                `;
+                list.appendChild(div);
+            });
+        };
+
+        const calculateTotal = () => {
+            let total = 0;
+            appData.cats.forEach(c => {
+                let sub = 0;
+                if(c.type === 'input') { if(c.sel) sub = c.customPrice || 0; }
+                else { c.items.forEach(it => { if(it.sel) sub += (it.price || 0) * (it.qty || 1); }); }
+                if(c.dis > 0) sub *= (c.dis / 100);
+                total += sub;
+            });
+            const finalVal = Math.round(total);
+            document.getElementById('ui-total-val').innerText = `$ ${finalVal.toLocaleString()}`;
+            
+            const matched = [...appData.tiers].sort((a,b)=>b.min-a.min).find(t => finalVal >= t.min);
+            document.getElementById('ui-tier-tag').innerText = matched ? matched.name : "未達門檻";
+        };
+
+        // --- 事件綁定 (核心修正) ---
+        const attachEventListeners = () => {
+            // 使用事件代理或明確綁定，並確保 iPhone 認得
+            const bind = (selector, event, fn) => {
+                document.querySelectorAll(selector).forEach(el => {
+                    el.addEventListener(event, (e) => {
+                        e.stopPropagation(); // 阻止冒泡
+                        fn(e.currentTarget);
+                    }, { passive: false });
+                });
+            };
+
+            // 模式切換
+            document.getElementById('btn-mode-toggle').onclick = () => {
+                isEditMode = !isEditMode;
+                if(!isEditMode) {
+                    appData.title = document.getElementById('input-store-name').value;
+                    saveToLocal();
+                } else {
+                    document.getElementById('input-store-name').value = appData.title;
+                }
+                document.getElementById('btn-mode-toggle').classList.toggle('active', isEditMode);
+                document.getElementById('ui-view-title').classList.toggle('hidden', isEditMode);
+                document.getElementById('ui-edit-title').classList.toggle('hidden', !isEditMode);
+                document.getElementById('ui-edit-controls').classList.toggle('hidden', !isEditMode);
+                document.getElementById('ui-tier-editor').classList.toggle('hidden', !isEditMode);
+                renderApp();
+            };
+
+            if (isEditMode) {
+                bind('.js-edit-cat-title', 'change', el => { appData.cats[el.dataset.cidx].title = el.value; saveToLocal(); });
+                bind('.js-move-cat', 'click', el => { 
+                    let idx = parseInt(el.dataset.cidx);
+                    let target = idx + parseInt(el.dataset.dir);
+                    if(target >=0 && target < appData.cats.length) {
+                        [appData.cats[idx], appData.cats[target]] = [appData.cats[target], appData.cats[idx]];
+                        saveToLocal(); renderApp();
+                    }
+                });
+                bind('.js-add-item', 'click', el => { appData.cats[el.dataset.cidx].items.push({id:Date.now(), name:"新項目", price:0, sel:false, qty:1}); saveToLocal(); renderApp(); });
+                bind('.js-edit-item-name', 'change', el => { appData.cats[el.dataset.cidx].items[el.dataset.iidx].name = el.value; saveToLocal(); });
+                bind('.js-edit-item-price', 'change', el => { appData.cats[el.dataset.cidx].items[el.dataset.iidx].price = parseInt(el.value)||0; saveToLocal(); calculateTotal(); });
+                bind('.js-del-item', 'click', el => { appData.cats[el.dataset.cidx].items.splice(el.dataset.iidx, 1); saveToLocal(); renderApp(); });
+                bind('.js-del-cat', 'click', el => { if(confirm("確定刪除？")) { appData.cats.splice(el.dataset.cidx, 1); saveToLocal(); renderApp(); } });
+                bind('#btn-add-cat-list', 'click', () => { appData.cats.push({id:Date.now(), title:"新項目類別", type:"list", items:[], dis:0}); saveToLocal(); renderApp(); });
+                bind('#btn-add-cat-input', 'click', () => { appData.cats.push({id:Date.now(), title:"手填類別", type:"input", customPrice:0, sel:false, dis:0}); saveToLocal(); renderApp(); });
+                bind('#btn-add-tier', 'click', () => { appData.tiers.push({min:0, name:"新等級"}); saveToLocal(); renderApp(); });
+                bind('.js-edit-tier-min', 'change', el => { appData.tiers[el.dataset.tidx].min = parseInt(el.value)||0; saveToLocal(); });
+                bind('.js-edit-tier-name', 'change', el => { appData.tiers[el.dataset.tidx].name = el.value; saveToLocal(); });
+                bind('.js-del-tier', 'click', el => { appData.tiers.splice(el.dataset.tidx, 1); saveToLocal(); renderApp(); });
+            } else {
+                bind('.js-toggle-item', 'click', el => { 
+                    appData.cats[el.dataset.cidx].items[el.dataset.iidx].sel = !appData.cats[el.dataset.cidx].items[el.dataset.iidx].sel;
+                    renderApp(); 
+                });
+                bind('.js-toggle-cat', 'click', el => { 
+                    appData.cats[el.dataset.cidx].sel = !appData.cats[el.dataset.cidx].sel;
+                    renderApp();
+                });
+                bind('.js-qty-change', 'click', el => {
+                    let it = appData.cats[el.dataset.cidx].items[el.dataset.iidx];
+                    it.qty = Math.max(1, (it.qty||1) + parseInt(el.dataset.delta));
+                    renderApp();
+                });
+                bind('.js-input-custom-price', 'input', el => {
+                    appData.cats[el.dataset.cidx].customPrice = parseInt(el.value)||0;
+                    calculateTotal();
+                });
+                bind('.js-set-dis', 'click', el => {
+                    let val = parseInt(el.dataset.val);
+                    appData.cats[el.dataset.cidx].dis = (appData.cats[el.dataset.cidx].dis === val) ? 0 : val;
+                    renderApp();
+                });
+                document.getElementById('btn-reset').onclick = () => {
+                    if(confirm("重置所有選取？")) {
+                        appData.cats.forEach(c => { c.sel=false; c.dis=0; c.items.forEach(i=>{i.sel=false;i.qty=1;}); });
+                        renderApp();
+                    }
+                };
+            }
+        };
+
+        // 啟動渲染
+        renderApp();
+    </script>
+</body>
+</html>
+
